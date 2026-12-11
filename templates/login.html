@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PayFlow - Login</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="auth-body">
+
+    <div class="auth-card">
+
+        <h1 class="brand">PayFlow</h1>
+        <p class="subtitle">Your digital payment simulator</p>
+
+        <h2>Welcome Back</h2>
+        <p class="subtitle">Login to your account</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="alert {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <label>Mobile Number</label>
+            <input type="tel"
+                   name="phone"
+                   placeholder="Enter 10-digit mobile number"
+                   pattern="[6-9][0-9]{9}"
+                   maxlength="10"
+                   required>
+
+            <label>Password</label>
+            <input type="password"
+                   name="password"
+                   placeholder="Enter password"
+                   required>
+
+            <button type="submit">Login</button>
+
+        </form>
+
+        <p class="auth-link">
+            New to PayFlow?
+            <a href="{{ url_for('register') }}">
+                Create Account
+            </a>
+        </p>
+
+        <p class="demo-note">
+            Educational simulator. No real money involved.
+        </p>
+
+    </div>
+
+</body>
+</html>

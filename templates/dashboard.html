@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PayFlow | Dashboard</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<nav>
+    <h2>PayFlow</h2>
+    <span>UPI Payment Simulator</span>
+
+    <form action="{{ url_for('logout') }}" method="POST"
+          class="logout-form">
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
+        <button type="submit" class="logout-btn">Logout</button>
+    </form>
+</nav>
+
+<main class="container">
+
+    <header>
+        <h1>Welcome, {{ user.name }}</h1>
+        <p>Manage your digital payments securely.</p>
+    </header>
+
+    <section class="balance-card">
+        <p>Available Balance</p>
+        <h1>₹{{ "%.2f"|format(balance) }}</h1>
+        <p>Mobile: {{ user.phone }}</p>
+        <p>UPI ID: {{ user.upi_id }}</p>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <section class="actions">
+
+        <div class="card">
+
+            <h2>Send Money</h2>
+            <p>Transfer money using a phone number or UPI ID.</p>
+
+            <form action="{{ url_for('payment') }}" method="POST">
+
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <label>Payment Method</label>
+
+                <div class="payment-options">
+
+                    <button type="button"
+                            id="phone-btn"
+                            class="method-btn active"
+                            onclick="changeMethod('phone')">
+                        Phone Number
+                    </button>
+
+                    <button type="button"
+                            id="upi-btn"
+                            class="method-btn"
+                            onclick="changeMethod('upi')">
+                        UPI ID
+                    </button>
+
+                </div>
+
+                <label id="receiver-label">Receiver Phone Number</label>
+
+                <input type="text"
+                       name="identifier"
+                       id="identifier"
+                       placeholder="Enter 10-digit phone number"
+                       inputmode="numeric"
+                       pattern="[6-9][0-9]{9}"
+                       maxlength="10"
+                       required>
+
+                <button type="button"
+                        class="verify-btn"
+                        onclick="verifyReceiver()">
+                    Verify Receiver
+                </button>
+
+                <div id="receiver-result" aria-live="polite"></div>
+
+                <label>Amount (₹)</label>
+
+                <input type="number"
+                       name="amount"
+                       min="0.01"
+                       max="1000000"
+                       step="0.01"
+                       placeholder="Enter amount"
+                       required>
+
+                <label>Payment Password</label>
+
+                <input type="password"
+                       name="password"
+                       placeholder="Enter your signup password"
+                       required>
+
+                <p class="password-note">
+                    Use the password created during registration.
+                </p>
+
+                <button type="submit">
+                    Confirm & Pay
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="card">
+
+            <h2>Add Money</h2>
+            <p>Recharge your demo wallet.</p>
+
+            <form action="{{ url_for('add_money') }}" method="POST">
+
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <label>Amount (₹)</label>
+
+                <input type="number"
+                       name="amount"
+                       min="0.01"
+                       max="1000000"
+                       step="0.01"
+                       placeholder="Enter amount"
+                       required>
+
+                <label>Password</label>
+
+                <input type="password"
+                       name="password"
+                       placeholder="Enter your password"
+                       required>
+
+                <button type="submit" class="add-btn">
+                    Add Money
+                </button>
+
+            </form>
+
+            <div class="welcome-bonus">
+                All transactions use simulated money.
+                No actual bank account is connected.
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="card history">
+
+        <h2>Transaction History</h2>
+
+        {% if transactions %}
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Transaction ID</th>
+                        <th>Type</th>
+                        <th>Person</th>
+                        <th>Amount</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for t in transactions %}
+
+                    <tr>
+
+                        <td>#{{ t.transaction_id }}</td>
+
+                        {% if t.transaction_type == "Top Up" %}
+
+                            <td>Added Money</td>
+                            <td>Self</td>
+
+                            <td class="credit">
+                                +₹{{ "%.2f"|format(t.amount / 100) }}
+                            </td>
+
+                        {% elif t.sender_id == user.account_id %}
+
+                            <td>Sent</td>
+                            <td>{{ t.receiver_name }}</td>
+
+                            <td class="debit">
+                                -₹{{ "%.2f"|format(t.amount / 100) }}
+                            </td>
+
+                        {% else %}
+
+                            <td>Received</td>
+                            <td>{{ t.sender_name }}</td>
+
+                            <td class="credit">
+                                +₹{{ "%.2f"|format(t.amount / 100) }}
+                            </td>
+
+                        {% endif %}
+
+                        <td>{{ t.created_at }}</td>
+
+                        <td>
+                            <span class="status">
+                                {{ t.status }}
+                            </span>
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+            <div class="empty">
+                No transactions yet.
+                Make your first payment!
+            </div>
+
+        {% endif %}
+
+    </section>
+
+    <footer>
+        PayFlow — Educational UPI Payment Simulator
+    </footer>
+
+</main>
+
+<script>
+
+    const csrfToken = {{ csrf_token()|tojson }};
+
+    function changeMethod(method) {
+
+        const input = document.getElementById("identifier");
+        const label = document.getElementById("receiver-label");
+
+        input.value = "";
+
+        document.getElementById("receiver-result").textContent = "";
+
+        document.getElementById("phone-btn")
+            .classList.toggle("active", method === "phone");
+
+        document.getElementById("upi-btn")
+            .classList.toggle("active", method === "upi");
+
+        if (method === "phone") {
+
+            label.textContent = "Receiver Phone Number";
+
+            input.placeholder = "Enter 10-digit phone number";
+            input.inputMode = "numeric";
+            input.pattern = "[6-9][0-9]{9}";
+            input.maxLength = 10;
+
+        } else {
+
+            label.textContent = "Receiver UPI ID";
+
+            input.placeholder = "example@payflow";
+            input.inputMode = "text";
+            input.removeAttribute("pattern");
+            input.maxLength = 100;
+
+        }
+
+    }
+
+    document.getElementById("identifier")
+        .addEventListener("input", function () {
+            document.getElementById("receiver-result").textContent = "";
+        });
+
+    async function verifyReceiver() {
+
+        const input = document.getElementById("identifier");
+        const identifier = input.value.trim();
+
+        const result = document.getElementById("receiver-result");
+
+        if (!identifier || !input.checkValidity()) {
+
+            result.textContent = "Enter a valid receiver phone number or UPI ID.";
+            result.className = "receiver-error";
+            return;
+
+        }
+
+        result.textContent = "Verifying receiver...";
+
+        try {
+
+            const response = await fetch(
+                "{{ url_for('verify_receiver') }}",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "X-CSRFToken": csrfToken
+                    },
+
+                    body: new URLSearchParams({
+                        identifier: identifier
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (input.value.trim() !== identifier) {
+                return;
+            }
+
+            if (data.found) {
+
+                result.textContent =
+                    "Verified Receiver: " + data.name +
+                    " (" + data.upi_id + ")";
+
+                result.className = "receiver-success";
+
+            } else {
+
+                result.textContent =
+                    "Receiver not registered on PayFlow.";
+
+                result.className = "receiver-error";
+
+            }
+
+        } catch (error) {
+
+            result.textContent = "Unable to verify receiver. Please try again.";
+
+            result.className = "receiver-error";
+
+        }
+
+    }
+
+</script>
+
+</body>
+</html>
